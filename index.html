@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>IPTV Player · Turis Tv</title>
+    <meta name="theme-color" content="#0b1220">
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <!-- Fonts voor MP3 Speler -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+      :root{
+        --bg:#0b1220; --bg2:#0d132a; --card:rgba(16,23,42,.7); --text:#e5e7eb;
+        --muted:#9ca3af; --border:rgba(255,255,255,.08); --accent1:#22d3ee;
+        --accent2:#8b5cf6; --shadow:0 10px 30px rgba(0,0,0,.35); --gold:#fbbf24;
+        --whatsapp-green: #25D366; --admin-blue: #3b82f6; --danger-red: #ef4444;
+        --success-green: #10b981;
+        --accent-red: #f43f5e;
+        --accent-red-dark: #be123c;
+      }
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body{
+        margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif;
+        color:var(--text); -webkit-tap-highlight-color: transparent; display: flex;
+        flex-direction: column; overflow: hidden;
+        background: radial-gradient(1200px 800px at 100% -10%, rgba(34,211,238,.15), transparent 55%),
+                    radial-gradient(900px 700px at -20% 20%, rgba(139,92,246,.15), transparent 50%),
+                    linear-gradient(180deg, var(--bg), var(--bg2));
+        transition: background .5s ease-out;
+      }
+      a{color:inherit;text-decoration:none}
+      button{color:inherit; background:none; border:none; padding:0; font:inherit; cursor:pointer;}
+      .hidden{display:none !important}
+      
+      #mp3AlbumGrid { display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding-bottom: 78px; }
+      #mp3Sheet .panel { max-width: 800px; padding: 0; background:transparent; border:none; box-shadow:none; }
+      @media (max-width: 800px) { #mp3Sheet .panel { width: 100vw; height: 100vh; max-width: 100vw; border-radius: 0; } }
+      .mp3-panel-header { position: relative; padding: 16px 12px 8px; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
+      .mp3-panel-header h3{ grid-column: 2; margin:0; font-size:13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+      .mp3-panel-close-btn { grid-column: 3; margin: 0 auto; background: rgba(0,0,0,.5); border: 1px solid var(--border); border-radius: 50%; width: 28px; height: 28px; color: var(--text); font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .2s; }
+      .mp3-panel-close-btn:hover { background: rgba(255,255,255,.2); }
+      /* --- START AANPASSING MP3 ACHTERGROND --- */
+      #mp3PlayerWrapper { height: 60vh; max-height: 550px; font-family: 'Poppins', sans-serif; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, rgba(139, 92, 246, 0.2), rgba(244, 63, 94, 0.25), var(--bg)); }
+      .mp3-glass-container { width: 100%; height: 100%; background: transparent; backdrop-filter: blur(10px) saturate(1.5); border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); display: flex; overflow: hidden; color: #e0e0e0; }
+      /* --- EINDE AANPASSING --- */
+      .mp3-player-main { flex: 1; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+      .mp3-track-info { margin-top: 20px; }
+      .mp3-track-info h2 { font-size: 18px; font-weight: 600; margin-bottom: 5px; color: #fff; }
+      .mp3-track-info p { display: none; }
+      .mp3-progress-container { width: 100%; max-width: 300px; margin-top: 15px; }
+      .mp3-time-display { display: flex; justify-content: space-between; font-size: 11px; color: #a0a0a0; margin-bottom: 5px; }
+      #mp3-progress { -webkit-appearance: none; width: 100%; height: 6px; background: rgba(255, 255, 255, 0.2); border-radius: 5px; outline: none; cursor: pointer; }
+      #mp3-progress::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--accent-red); border-radius: 50%; border: 2px solid #fff; }
+      .mp3-controls { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 20px; }
+      .mp3-controls button { background: none; border: none; color: #e0e0e0; cursor: pointer; margin: 0 20px; transition: all 0.2s; }
+      .mp3-controls button:hover { transform: scale(1.1); color: #fff; }
+      .mp3-play-btn { width: 50px; height: 50px; background: var(--accent-red); border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 0 20px rgba(244, 63, 94, 0.4); }
+      .mp3-play-btn:hover { box-shadow: 0 0 25px rgba(244, 63, 94, 0.6); }
+      .mp3-play-btn .material-icons { font-size: 32px; color: #fff; }
+      .mp3-controls .material-icons { font-size: 28px; }
+      .mp3-playlist-container { width: 300px; background: transparent; padding: 20px; overflow-y: auto; }
+      .mp3-playlist-container::-webkit-scrollbar { width: 5px; }
+      .mp3-playlist-container::-webkit-scrollbar-track { background: transparent; }
+      .mp3-playlist-container::-webkit-scrollbar-thumb { background-color: rgba(244, 63, 94, 0.3); border-radius: 10px; }
+      .mp3-playlist-container h3 { margin-bottom: 20px; font-weight: 600; color: #fff; font-family: 'Poppins', sans-serif;}
+      #mp3-playlist { list-style: none; padding: 0;}
+      #mp3-playlist li { display: flex; align-items: center; padding: 8px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+      #mp3-playlist li:hover { background: rgba(255, 255, 255, 0.1); }
+      #mp3-playlist li.active { background: transparent; border-color: var(--accent-red); color: #fff; }
+      #mp3-playlist li.active .mp3-list-track-artist { color: var(--accent-red); }
+      .mp3-list-thumbnail { width: 40px; height: 40px; border-radius: 6px; margin-right: 12px; object-fit: cover; flex-shrink: 0; }
+      .mp3-list-track-info { flex-grow: 1; overflow: hidden; white-space: nowrap; }
+      .mp3-list-track-title { font-weight: 600; font-size: 12px; text-overflow: ellipsis; overflow: hidden; }
+      .mp3-list-track-artist { font-size: 10px; color: #a0a0a0; text-overflow: ellipsis; overflow: hidden; }
+      @media (max-width: 800px) { 
+        #mp3PlayerWrapper { height: 100vh; max-height: none; } 
+        /* --- START AANPASSING MP3 ACHTERGROND (MOBIEL) --- */
+        .mp3-glass-container { flex-direction: column; border: none; border-radius: 0; background: linear-gradient(160deg, rgba(139, 92, 246, 0.2), rgba(244, 63, 94, 0.25), var(--bg)); } 
+        /* --- EINDE AANPASSING --- */
+        .mp3-player-main { height: 45%; padding: 15px; } 
+        .mp3-playlist-container { width: 100%; height: 55%; background: rgba(0,0,0,0.3); } 
+        .mp3-track-info h2 { font-size: 14px; } 
+      }
+      #approval-overlay { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+      #approval-overlay.visible { opacity: 1; pointer-events: auto; }
+      #approval-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 24px; text-align: center; width: 100%; max-width: 340px; box-shadow: var(--shadow); transform: scale(0.95); transition: transform 0.3s; }
+      #approval-overlay.visible #approval-box { transform: scale(1); }
+      #approval-box h2 { font-size: 22px; margin-top: 0; margin-bottom: 8px; background: -webkit-linear-gradient(135deg, var(--accent1), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+      #approval-box .instructions { color: var(--muted); margin-bottom: 24px; font-size: 14px; line-height: 1.5; }
+      .id-container { background: var(--bg); border-radius: 10px; padding: 16px; margin-bottom: 24px; border: 1px solid var(--border); }
+      .id-container .id-label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 1px; margin-bottom: 8px; display: block; }
+      #device-id-display { font-family: monospace; font-size: 18px; color: var(--gold); word-break: break-all; transition: color 0.3s ease; }
+      #device-id-display.copied { color: var(--success-green) !important; }
+      #approval-box .actions { display: flex; flex-direction: column; gap: 12px; }
+      #copy-id-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, var(--accent1), var(--accent2)); border-radius: 10px; color: var(--bg); padding: 14px; font-weight: 700; font-size: 16px; transition: all .2s; }
+      #copy-id-btn:active { transform: scale(0.95); }
+      #whatsapp-id-btn { display: flex; align-items: center; justify-content: center; background: var(--whatsapp-green); border-radius: 50%; width: 60px; height: 60px; color: white; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.4); transition: transform .2s; margin: 10px auto 0; }
+      #whatsapp-id-btn svg { width: 32px; height: 32px; }
+      #whatsapp-id-btn:active { transform: scale(0.9); }
+      
+      #mainApp{display:flex;flex-direction:column;height:100vh}
+      header{ position:sticky;top:0;z-index:20;background:linear-gradient(180deg, rgba(11,18,32,.95), rgba(11,18,32,.78)); backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--border);padding:8px 10px 6px;flex-shrink:0; display: flex; flex-direction: column;}
+      .header-top{display:flex;align-items:center;justify-content:space-between}
+      .digital-clock{font-family:'Courier New',Courier,monospace;font-size:18px;font-weight:700;color:var(--accent1);letter-spacing:2px;text-shadow:0 0 5px rgba(34,211,238,.5)}
+      .hamburger{ background:rgba(17,24,39,.85);border:1px solid var(--border);border-radius:9px; padding:8px;cursor:pointer;font-size:16px;display:flex;align-items:center; justify-content:center;width:32px;height:32px }
+      .dropdown-menu{ position:absolute;top:48px;background:rgba(15,23,42,.98);backdrop-filter:blur(8px); border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow); padding:8px;min-width:200px;max-width:280px;opacity:0;visibility:hidden; transform:translateY(-10px);transition:all .2s ease;z-index:1000; max-height:70vh;overflow-y:auto }
+      #mainDropdownMenu{left:10px}
+      #adminActionsMenu{right:10px;left:auto;min-width:180px}
+      .dropdown-menu.open{opacity:1;visibility:visible;transform:translateY(0)}
+      .dropdown-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;font-size:13px;transition:background .15s ease;cursor:pointer}
+      .dropdown-item:hover{background:rgba(255,255,255,.05)}
+      .dropdown-divider{height:1px;background:var(--border);margin:6px 0}
+      .action-button{ display:flex;align-items:center;gap:10px;padding:10px 12px; background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#0b1220; border-radius:8px;font-size:13px;font-weight:600;transition:all .15s ease;cursor:pointer }
+      .action-button.gold{background:linear-gradient(135deg,var(--gold),#f59e0b)}
+      .action-button.danger{ background:linear-gradient(135deg,var(--danger-red),#dc2626); color:#fff; }
+      .controls{display:flex;gap:6px;margin-top:6px}
+      input[type=search],input[type=text],input[type=password]{flex:1;background:rgba(15,23,42,.85);border:1px solid var(--border);border-radius:9px;padding:8px 10px;color:var(--text);outline:none;font-size:12px}
+      .btn{background:rgba(17,24,39,.85);border:1px solid var(--border);border-radius:9px;padding:7px 9px;font-size:12px;cursor:pointer}
+      .cats{display:flex;gap:6px;overflow:auto;padding-top:6px}
+      .cats::-webkit-scrollbar{display:none}
+      .chip{ border:1px solid var(--border);background:rgba(17,24,39,.85);color:var(--text); padding:6px 9px;border-radius:999px;white-space:nowrap;font-size:11.5px; opacity:.97;cursor:pointer }
+      .chip.active{background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#061018;border-color:transparent;font-weight:700}
+      main{padding:12px 10px 0;flex-grow:1;overflow-y:auto}
+      #channelGrid{display:grid;grid-template-columns:repeat(auto-fill, minmax(96px, 1fr));gap:8px;padding-bottom:78px}
+      #channelGrid.is-youtube-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+      .card{ position:relative;border-radius:10px;overflow:hidden;background:var(--card); border:1px solid var(--border);box-shadow:0 3px 10px rgba(0,0,0,.2); width:100%;transition:all .2s ease }
+      .card:active{transform:scale(.985)}
+      .card::before{ content:"";position:absolute;inset:-1px;border-radius:10px;padding:1px; background:linear-gradient(135deg, rgba(34,211,238,.45), rgba(139,92,246,.45)); -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.4 }
+      .card.is-playing { transform: scale(1.05); box-shadow: 0 0 20px rgba(244, 63, 94, 0.6), 0 0 30px rgba(190, 18, 60, 0.4); }
+      .card.is-playing::before { opacity: 1; animation: spin 4s linear infinite; background: linear-gradient(135deg, var(--accent-red-dark), var(--accent-red)); }
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      .card.is-favorite::after{ content:"⭐"; position:absolute; top:3px; right:3px; font-size:11px; z-index:2; filter:drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+      .thumb{position:relative;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:radial-gradient(400px 220px at 20% 0%, rgba(34,211,238,.12), transparent 50%), radial-gradient(400px 220px at 80% 100%, rgba(139,92,246,.12), transparent 50%), #0f172a}
+      .thumb img{max-width:75%;max-height:75%;object-fit:contain;filter:drop-shadow(0 3px 10px rgba(0,0,0,.28))}
+      .locked::after{content:"🔒 18+ vergrendeld";position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.2px;font-size:11px}
+      .info{padding:6px 7px 8px}
+      .title{font-weight:800;font-size:11.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+      .card.is-youtube { aspect-ratio: 16 / 9; }
+      .card.is-youtube .thumb { aspect-ratio: unset; position: absolute; inset: 0; background: #000; }
+      .card.is-youtube .thumb img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: cover; filter: none; }
+      .card.is-youtube .info { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, rgba(0,0,0,0.85), transparent); padding: 12px 8px 8px; z-index: 3; }
+      .card.is-youtube .title { color: #fff; -webkit-line-clamp: 1; min-height: auto; font-size: 13px; }
+      .card.is-youtube::before { display: none; }
+      #subCategoryNav { padding: 0 0 8px 0; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+      .special-subcat-chip { background: rgba(244, 63, 94, 0.15); border-color: var(--accent-red); color: var(--accent-red); font-weight: 600; }
+      .special-subcat-chip.active { background: linear-gradient(135deg, var(--accent-red), var(--accent-red-dark)); color: #fff; border-color: transparent; font-weight: 700; box-shadow: 0 0 10px rgba(244, 63, 94, 0.5); }
+      #adultVideoSection, #filmVideoSection, #sporVideoSection { display: none; padding: 10px; margin-bottom: 12px; border-radius: 10px; flex-shrink: 0; }
+      #adultVideoSection.show, #filmVideoSection.show, #sporVideoSection.show { display: block; }
+      #adultVideoSection { background: rgba(239, 68, 68, 0.1); border: 1px solid var(--danger-red); }
+      #filmVideoSection { background: rgba(16, 185, 129, 0.1); border: 1px solid var(--success-green); }
+      #sporVideoSection { background: rgba(59, 130, 246, 0.1); border: 1px solid var(--admin-blue); }
+      #adultVideoSection a, #filmVideoSection a, #sporVideoSection a { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); transition: all 0.3s; }
+      #adultVideoSection a:hover, #filmVideoSection a:hover, #sporVideoSection a:hover { transform: translateX(5px); }
+      .sheet{position:fixed;inset:0;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s ease}
+      .sheet.open{opacity:1;pointer-events:auto}
+      .sheet .backdrop{position:absolute;inset:0;background: #000;} 
+      .panel{ position:absolute;left:50%;top:50%;transform:translate(-50%, calc(-50% + 100vh)); width:calc(100% - 32px);max-width:500px;background:rgba(15,23,42,.98); border-radius:14px;border:1px solid var(--border);padding:10px 12px 12px; transition:transform .22s ease, width .22s ease, height .22s ease;box-shadow:0 16px 40px rgba(0,0,0,.45) }
+      .sheet.open .panel{transform:translate(-50%,-50%)}
+      .handle{width:40px;height:4px;border-radius:999px;margin:0 auto 6px;background:rgba(255,255,255,.18)}
+      .sheet h3{margin:4px 0 8px;font-size:13px}
+      #streamList{margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+      .stream-choice{ background:rgba(17,24,39,.85);border:1px solid var(--border); border-radius:8px;padding:6px 10px;font-size:11px;cursor:pointer; transition:all .2s }
+      .stream-choice.active{ background:rgba(244, 63, 94, 0.15); border-color:var(--accent-red); box-shadow:0 0 8px rgba(244, 63, 94, 0.3); font-weight:700 }
+      .live-animated{font-weight:700;animation:color-change 4s linear infinite}
+      @keyframes color-change{0%{color:#ef4444}25%{color:#f97316}50%{color:#22c55e}75%{color:#3b82f6}100%{color:#ef4444}}
+      .video-container{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;margin-bottom:10px}
+      .video-container video,.video-container iframe, .video-container #youtube-player {position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+      .video-error{position:absolute; inset:0; display:flex; flex-direction: column; align-items:center; justify-content:center; color:var(--muted); font-size:12px; text-align:center; padding:10px; line-height: 1.5;}
+      .close-player-btn{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:11px;cursor:pointer;z-index:5}
+      .favorite-btn{ position:absolute; top:8px; left:8px; background:rgba(15,15,15,.75); border:2px solid rgba(255,255,255,.2); border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; z-index:5; transition:all .3s ease; box-shadow:0 3px 8px rgba(0,0,0,.5); }
+      .favorite-btn.is-favorite{ color: #0b1220; background:linear-gradient(135deg, #fbbf24, #f59e0b); border-color:#fbbf24; filter:none; box-shadow:0 0 15px rgba(251,191,36,.6); }
+      .player-list{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+      .player{ display:flex;flex-direction:column;align-items:center;gap:3px;background:#111827; border:1px solid var(--border);border-radius:8px;padding:6px 4px;cursor:pointer; width:calc(20% - 4px);min-width:50px; text-decoration: none; }
+      .player .emo{font-size:14px}
+      .player .pname{font-size:9px}
+      footer{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(11,18,32,.92);backdrop-filter:blur(6px);border-top:1px solid var(--border);padding:7px 9px;color:var(--muted);font-size:11px;flex-shrink:0}
+      .modal{position:fixed;inset:0;z-index:35;opacity:0;pointer-events:none;transition:opacity .2s ease;-webkit-overflow-scrolling:touch}
+      .modal.open{opacity:1;pointer-events:auto}
+      .modal .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+      .modal .box{ position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%); background:#0f172a;border:1px solid var(--border);border-radius:12px; padding:12px;box-shadow:var(--shadow);max-width:400px;margin-left:auto;margin-right:auto; max-height:90vh;overflow-y:auto }
+      .modal .box h3{margin:0 0 6px;font-size:15px}
+      .modal .box p{font-size:12px;color:var(--muted);margin:0 0 8px}
+      .modal .box .inputs{margin:12px 0;display:flex;flex-direction:column;gap:8px}
+      .modal .box .actions{display:flex;gap:6px}
+      #updatedHtmlContent { width: 100%; height: 40vh; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: monospace; font-size: 11px; border-radius: 8px; margin-top: 8px; }
+      .suggestion-list { display: flex; gap: 10px; margin-top: 10px; justify-content: center; }
+      .suggestion-btn { background: var(--bg2); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background .2s; }
+      .suggestion-btn:hover { background: var(--accent1); color: var(--bg); }
+      
+      @media (max-width: 991px) and (orientation: landscape) {
+        body:not(.film-mode-active) header, body:not(.film-mode-active) #subCategoryNav, body:not(.film-mode-active) footer { display: none !important; }
+        body:not(.film-mode-active) main { padding: 0; height: 100vh; }
+        .sheet.open { background: #000 !important; width: 100vw; height: 100vh; position: fixed; top: 0; left: 0; z-index: 9999; }
+        .sheet.open .panel { top: 0; left: 0; width: 100vw; height: 100vh; max-width: none; transform: none; border-radius: 0; padding: 0; background: #000; }
+        .sheet.open .handle, .sheet.open .player-list, .sheet.open h3 { display: none; }
+        .sheet.open .video-container { width: 100%; height: 100%; margin-bottom: 0; border-radius: 0; }
+        @media (max-width: 800px) { #mp3PlayerWrapper { height: 100vh; } }
+      }
+      
+      /* --- START NIEUWE CSS VOOR FILM SECTIE --- */
+      #filmSection { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; }
+      body.film-mode-active { overflow-y: auto !important; }
+      body.film-mode-active::before { content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-image: url('https://img.piri.net/mnresize/720/-/resim/upload/2016/04/01/11/29/c808cb77osmanliwallpaerlari13.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; opacity: 0.4; z-index: -3; animation: film-subtleZoom 20s ease-in-out infinite alternate; }
+      body.film-mode-active::after { content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, rgba(227,10,23,0.7) 0%, rgba(0,0,0,0.8) 50%, rgba(227,10,23,0.6) 100%); z-index: -2; animation: film-gradientShift 10s ease-in-out infinite; }
+      body.film-mode-active .app-container::before { content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 20% 80%, rgba(227,10,23,0.2) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%), radial-gradient(circle at 40% 40%, rgba(227,10,23,0.1) 0%, transparent 50%); z-index: -1; pointer-events: none; }
+      @keyframes film-subtleZoom { 0% { transform: scale(1); } 100% { transform: scale(1.1); } }
+      @keyframes film-gradientShift { 0%, 100% { opacity: 1; } 50% { opacity: 0.85; } }
+      
+      #filmSection .film-header { background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.7) 100%); backdrop-filter: blur(15px); padding: 10px 15px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 30px rgba(0,0,0,0.7); display: flex; justify-content: flex-start; align-items: center; border-bottom: 2px solid rgba(227,10,23,0.3); gap: 10px; }
+      #filmSection #film_backToMainBtn { background: linear-gradient(135deg, var(--accent2), #581c87); border-color: var(--accent2); flex-shrink: 0; }
+      #filmSection #film_backToMainBtn:hover { background: linear-gradient(135deg, #a78bfa, var(--accent2)); }
+      #filmSection .category-nav { display: flex; gap: 6px; align-items: center; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; flex: 1; min-width: 0; }
+      #filmSection .category-nav::-webkit-scrollbar { display: none; }
+      #filmSection .category-nav .category-btn { flex-shrink: 0; }
+      #filmSection .film-header h1 { display: none; }
+      #filmSection .film-header .dropdown { margin-left: auto; }
+      
+      #filmSection .category-btn { padding: 7px 10px; background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); border: 2px solid rgba(255,255,255,0.3); color: white; border-radius: 20px; cursor: pointer; transition: all 0.3s; font-weight: bold; text-transform: uppercase; font-size: 10px; backdrop-filter: blur(5px); }
+      #filmSection .category-btn:hover, #filmSection .category-btn:active { background: linear-gradient(135deg, rgba(227,10,23,0.8), rgba(227,10,23,0.6)); border-color: #E30A17; transform: scale(1.05); box-shadow: 0 4px 15px rgba(227,10,23,0.5); }
+      #filmSection .category-btn.active { background: linear-gradient(135deg, #E30A17, #B5000D); border-color: #E30A17; box-shadow: 0 4px 20px rgba(227,10,23,0.6); }
+      #filmSection .dropdown { position: relative; flex-shrink: 0; }
+      #filmSection .dropdown-btn { background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); border: 2px solid rgba(255,255,255,0.3); color: white; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 5px; transition: all 0.3s; backdrop-filter: blur(5px); }
+      #filmSection .dropdown-btn:hover, #filmSection .dropdown-btn:active { background: linear-gradient(135deg, rgba(227,10,23,0.8), rgba(227,10,23,0.6)); border-color: #E30A17; box-shadow: 0 4px 15px rgba(227,10,23,0.5); }
+      #filmSection .dropdown-arrow { font-size: 10px; transition: transform 0.3s; }
+      #filmSection .dropdown.active .dropdown-arrow { transform: rotate(180deg); }
+      #filmSection .dropdown-content { display: none; position: absolute; right: 0; top: 100%; margin-top: 10px; background: linear-gradient(135deg, rgba(0,0,0,0.98), rgba(227,10,23,0.2)); border: 2px solid #E30A17; border-radius: 15px; padding: 10px; min-width: 200px; box-shadow: 0 15px 40px rgba(0,0,0,0.8); z-index: 1001; backdrop-filter: blur(20px); }
+      #filmSection .dropdown.active .dropdown-content { display: block; animation: film-slideDown 0.3s ease; }
+      @keyframes film-slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+      #filmSection .dropdown-item { display: block; padding: 10px 15px; color: white; text-decoration: none; border-radius: 10px; margin: 5px 0; transition: all 0.3s; font-size: 14px; background: rgba(255,255,255,0.05); }
+      #filmSection .dropdown-item:hover, #filmSection .dropdown-item:active { background: linear-gradient(135deg, #E30A17, #B5000D); transform: translateX(5px); box-shadow: 0 3px 10px rgba(227,10,23,0.5); }
+      #filmSection .controls { max-width: 100%; margin: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+      #filmSection .search-box { flex: 1; min-width: 150px; padding: 10px 15px; border-radius: 25px; border: 2px solid rgba(255,255,255,0.3); background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05)); color: white; font-size: 14px; transition: all 0.3s; backdrop-filter: blur(10px); }
+      #filmSection .search-box::placeholder { color: rgba(255,255,255,0.8); }
+      #filmSection .search-box:focus { outline: none; border-color: #E30A17; background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(227,10,23,0.1)); box-shadow: 0 4px 15px rgba(227,10,23,0.4); }
+      #filmSection .section-title { margin: 20px 15px; font-size: 1.8em; font-weight: bold; color: white; text-transform: uppercase; letter-spacing: 2px; text-align: center; text-shadow: 3px 3px 6px rgba(0,0,0,0.8), 0 0 20px rgba(227,10,23,0.5); position: relative; }
+      #filmSection .section-title::after { content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); width: 100px; height: 3px; background: linear-gradient(90deg, transparent, #E30A17, transparent); }
+      #filmSection .movies-container { padding: 0 10px 20px; }
+      #filmSection .movies-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; padding: 10px 0; min-height: 50vh; }
+      #filmSection .movie-card { background: #222; border-radius: 12px; overflow: hidden; transition: all 0.3s ease; cursor: pointer; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.7); border: 2px solid transparent; height: 160px; }
+      #filmSection .movie-card:hover { transform: translateY(-5px); border-color: #E30A17; box-shadow: 0 10px 30px rgba(227,10,23,0.6); }
+      #filmSection .movie-card:active { transform: scale(0.95); border-color: #E30A17; box-shadow: 0 0 20px rgba(227,10,23,0.8); }
+      #filmSection .movie-poster { width: 100%; height: 100%; object-fit: cover; display: block; }
+      #filmSection .movie-info { padding: 8px; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.95)); position: absolute; bottom: 0; left: 0; width: 100%; }
+      #filmSection .movie-title { font-size: 0.85em; font-weight: bold; margin-bottom: 3px; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
+      #filmSection .movie-year { font-size: 0.75em; color: #FFD700; margin-bottom: 3px; }
+      #filmSection .series-badge, #filmSection .youtube-badge, #filmSection .episode-count-badge { position: absolute; top: 5px; right: 5px; color: white; padding: 3px 8px; border-radius: 10px; font-size: 0.65em; font-weight: bold; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0,0,0,0.5); z-index: 2; }
+      #filmSection .series-badge { background: linear-gradient(135deg, #007bff, #0056b3); }
+      #filmSection .youtube-badge { background: linear-gradient(135deg, #FF0000, #c40000); }
+      #filmSection .episode-count-badge { background: linear-gradient(135deg, #28a745, #218838); }
+      #filmSection .play-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(227,10,23,0.95), rgba(227,10,23,0.7)); width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; opacity: 0; transition: all 0.3s; box-shadow: 0 5px 20px rgba(227,10,23,0.8); }
+      #filmSection .movie-card:hover .play-overlay { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      #filmSection .play-icon { width: 0; height: 0; border-left: 18px solid white; border-top: 10px solid transparent; border-bottom: 10px solid transparent; margin-left: 3px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+      #filmSection .pagination { display: flex; justify-content: center; align-items: center; padding: 20px 10px; gap: 8px; }
+      #filmSection .pagination button { background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); border: 2px solid rgba(255,255,255,0.3); color: white; border-radius: 8px; cursor: pointer; transition: all 0.3s; font-weight: bold; min-width: 40px; height: 40px; font-size: 14px; }
+      #filmSection .pagination button:hover:not(:disabled) { background: linear-gradient(135deg, rgba(227,10,23,0.8), rgba(227,10,23,0.6)); border-color: #E30A17; transform: scale(1.05); }
+      #filmSection .pagination button.active { background: linear-gradient(135deg, #E30A17, #B5000D); border-color: #E30A17; box-shadow: 0 2px 10px rgba(227,10,23,0.5); cursor: default; }
+      #filmSection .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+      .film-video-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); z-index: 4000; justify-content: center; align-items: center; padding: 20px; }
+      .film-video-modal.active { display: flex; }
+      .film-video-modal .video-container { position: relative; width: 100%; max-width: 900px; background: #000; border-radius: 15px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 2px solid #E30A17; transition: border-color 0.3s; }
+      .film-video-modal.fullscreen .video-container { border: none; }
+      .film-video-modal .video-player { width: 100%; height: auto; max-height: 80vh; display: block; }
+      .film-video-modal .video-iframe { width: 100%; aspect-ratio: 16 / 9; border: none; display: block; }
+      .film-video-modal.fullscreen { padding: 0; }
+      .film-video-modal.fullscreen .video-container { max-width: 100%; width: 100%; height: 100%; border-radius: 0; }
+      .film-video-modal.fullscreen .video-iframe { height: 100vh; width: 100vw; }
+      .film-video-modal.fullscreen .video-player { max-height: 100vh; height: 100vh; width: 100vw; object-fit: contain; }
+      .film-video-modal .video-controls { position: absolute; top: 10px; right: 10px; display: flex; gap: 10px; z-index: 4001; transition: opacity 0.3s ease; }
+      .film-video-modal .video-controls.controls-hidden { opacity: 0; pointer-events: none; }
+      .film-video-modal .video-close-btn, .film-video-modal .fullscreen-btn { background: rgba(227,10,23,0.9); border: 2px solid white; color: white; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+      .film-video-modal .video-close-btn:hover, .film-video-modal .fullscreen-btn:hover { background: #FF1420; transform: scale(1.1); }
+      .film-video-modal .video-close-btn:hover { transform: rotate(90deg); }
+      .film-video-modal .video-title { position: absolute; bottom: 0; left: 0; right: 0; padding: 15px; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.9)); color: white; font-size: 1.2em; font-weight: bold; transition: opacity 0.3s; }
+      .film-video-modal.fullscreen .video-title { opacity: 0; }
+      .film-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.97); z-index: 3900; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(10px); }
+      .film-modal.active { display: flex; animation: film-fadeIn 0.3s ease; }
+      @keyframes film-fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      .film-modal .modal-content { background: linear-gradient(135deg, rgba(0,0,0,0.95), rgba(227,10,23,0.3)); border-radius: 20px; padding: 20px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; position: relative; box-shadow: 0 25px 70px rgba(0,0,0,0.8); border: 2px solid #E30A17; backdrop-filter: blur(20px); }
+      .film-modal .close-modal { position: absolute; top: 10px; right: 10px; background: linear-gradient(135deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1)); border: 2px solid rgba(255,255,255,0.5); color: white; font-size: 24px; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; transition: all 0.3s; z-index: 2001; display: flex; align-items: center; justify-content: center; }
+      .film-modal .close-modal:active { background: linear-gradient(135deg, #E30A17, #B5000D); transform: scale(0.9) rotate(90deg); }
+      .film-modal .modal-header { text-align: center; margin-bottom: 15px; padding-right: 30px; }
+      .film-modal .modal-title { font-size: 1.5em; color: white; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+      .film-modal .play-button { padding: 15px 30px; background: linear-gradient(135deg, #E30A17, #8B0000); color: white; border: none; border-radius: 50px; font-weight: bold; font-size: 16px; cursor: pointer; transition: all 0.3s; margin: 20px auto; display: block; box-shadow: 0 5px 20px rgba(227,10,23,0.5); }
+      .film-modal .play-button:hover { background: linear-gradient(135deg, #FF1420, #E30A17); transform: translateY(-2px); box-shadow: 0 8px 25px rgba(227,10,23,0.7); }
+      #filmSection .content-section { display: none; }
+      #filmSection .content-section.active { display: block; }
+      
+      @media screen and (orientation: portrait) { .film-video-modal.fullscreen .video-controls { opacity: 0; pointer-events: none; } }
+      @media (max-width: 768px) { #filmSection .movies-grid { grid-template-columns: repeat(3, 1fr); } #filmSection .section-title { font-size: 1.5em; } #filmSection .video-iframe { height: auto; aspect-ratio: 16/9; } #filmSection .category-btn, #filmSection .dropdown-btn { font-size: 9px; padding: 5px 7px; } }
+      @media (max-width: 480px) { #filmSection .movies-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; } #filmSection .section-title { font-size: 1.3em; } }
+      
+      #filmSection * { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; }
+      #filmSection input, #filmSection textarea { -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text; }
+      :fullscreen, :-webkit-full-screen, :-moz-full-screen, :-ms-fullscreen { background: #000; }
+      /* --- EINDE CSS VOOR FILM SECTIE --- */
+    </style>
+</head>
+<body class="app-container">
+
+    <div id="approval-overlay" class="hidden">
+      <div id="approval-box">
+          <h2>Erişim Gerekiyor</h2>
+          <p class="instructions">Bu cihazın onaylanması gerekiyor. Program Kimliğinini kopyalayın Forum da Kullandiginiz isim ile  WhatsApp veya Forum üzerinden gönderin.</p>
+          <div class="id-container">
+            <span class="id-label">Cihaz Kimliğiniz</span>
+            <span id="device-id-display"></span>
+          </div>
+          <div class="actions">
+            <button id="copy-id-btn"><span class="icon">📋</span><span class="text">Kimliği kopyala</span></button>
+            <a id="whatsapp-id-btn" href="#" target="_blank">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"></path></svg>
+            </a>
+          </div>
+      </div>
+    </div>
+    
+    <div id="mainApp" class="hidden">
+      <header>
+        <div class="header-top">
+          <div class="brand"><button id="hamburgerBtn" class="hamburger">☰</button></div>
+          <div id="digitalClock" class="digital-clock"></div>
+          <div class="header-actions"><button id="adminMenuBtn" class="hamburger" title="Yönetici Seçenekleri">⋮</button></div>
+        </div>
+        <div id="mainDropdownMenu" class="dropdown-menu">
+          <div class="action-button gold" id="goToFavorites"><span class="icon">⭐</span><span>Favorilere Git</span></div>
+          <div class="dropdown-divider"></div>
+          <div class="action-button danger" id="testPageBtn"><span class="icon">🔧</span><span>Turis'e Ait</span></div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" id="clearFavorites"><span class="icon">🗑️</span><span>Favorileri temizle</span></div>
+          <div class="dropdown-divider"></div>
+          <a href="https://www.youtube.com/watch?v=FahlRE8G2mM" target="_blank" class="dropdown-item"><span class="icon">🔴</span><span>Youtube Reklamsiz</span></a>
+          <a href="https://play.google.com/store/apps/details?id=org.videolan.vlc" target="_blank" class="dropdown-item"><span class="icon">🦊</span><span>VLC</span></a>
+          <a href="https://drive.google.com/file/d/1BtoFqahQgvpl2l7nj5xIjzvSyRL_RX2d/view?usp=drive_link" target="_blank" class="dropdown-item"><span class="icon">🐺</span><span>Wuffy</span></a>
+          <a href="https://play.google.com/store/apps/details?id=com.kmplayer" target="_blank" class="dropdown-item"><span class="icon">📽️</span><span>KMPlayer</span></a>
+          <a href="https://play.google.com/store/apps/details?id=com.mxtech.videoplayer.ad" target="_blank" class="dropdown-item"><span class="icon">🎬</span><span>MX Player</span></a>
+          <a href="https://drive.google.com/file/d/1K0GesHSvL3d2M8yigNNx1M6ZurdPOFRM/view?usp=drive_link" target="_blank" class="dropdown-item"><span class="icon">🅾️</span><span>OPlayer</span></a>
+
+        </div>
+        <div id="adminActionsMenu" class="dropdown-menu">
+             <div class="dropdown-item" id="btnAddDevice"><span class="icon">➕</span><span>Cihaz ekle</span></div>
+        </div>
+        <div class="controls">
+          <input id="search" type="search" placeholder="Kanal veya kategorie ara..." autocomplete="off">
+          <button id="btnAdultLock" class="btn" title="18+ kilitleme/kilidi açma"></button>
+        </div>
+        <div id="cats" class="cats"></div>
+      </header>
+      <main>
+        <div id="subCategoryNav" class="cats hidden"></div>
+        <div id="sporVideoSection">
+            <a href="https://turis-tv.github.io/2026-Appcreator/Saray/index.html" target="_blank"><span style="font-size: 24px;">⚽</span><span style="font-weight: 600;">Canlı Maçlar için Tıkla</span></a>
+        </div>
+        <div id="filmVideoSection">
+          <a href="https://turis-tv.github.io/2026-Appcreator/Films/index.html" target="_blank"><span style="font-size: 24px;">🎬</span><span style="font-weight: 600;">Filmler izle - Tikla</span></a>
+        </div>
+        <div id="adultVideoSection">
+          <a href="https://merhmet.github.io/XXX.io/xxx/indexx.html" target="_blank"><span style="font-size: 24px;">🔞</span><span style="font-weight: 600;">18+ Premium Web-Siteleri - Tikla</span></a>
+        </div>
+        <div id="mp3AlbumGrid" class="hidden"></div>
+        <div id="channelGrid"></div>
+        <div id="filmSection" class="hidden"></div>
+      </main>
+      <footer id="mainFooter">Bir kanalı harici een oynatıcıda açmak için kanala dokunun.</footer>
+    </div>
+        
+    <div id="chooser" class="sheet" aria-hidden="true">
+      <div class="backdrop" data-close></div>
+      <div class="panel">
+        <div class="handle"></div><h3 id="chooserTitle"></h3><div id="streamList" class="hidden"></div>
+        <div class="video-container" id="videoContainer"></div>
+        <div class="player-list">
+          <a class="player" id="btnVLC"><div class="emo">🦊</div><div class="pname">VLC</div></a>
+          <a class="player" id="btnWuffy"><div class="emo">🐺</div><div class="pname">Wuffy</div></a>
+          <a class="player" id="btnKMPlayer"><div class="emo">📽️</div><div class="pname">KM</div></a>
+          <a class="player" id="btnMX"><div class="emo">🎬</div><div class="pname">MX</div></a>
+          <a class="player" id="btnOPlayer"><div class="emo">🅾️</div><div class="pname">OPlayer</div></a>
+        </div>
+      </div>
+    </div>
+    
+    <div id="mp3Sheet" class="sheet" aria-hidden="true">
+        <div class="backdrop" data-close-mp3></div>
+        <div class="panel">
+            <div class="mp3-panel-header">
+                <h3 id="mp3ChooserTitle"></h3>
+                <button class="mp3-panel-close-btn" data-close-mp3>✕</button>
+            </div>
+            <div id="mp3PlayerWrapper">
+                <div class="mp3-glass-container">
+                    <main class="mp3-player-main">
+                        <div class="mp3-controls">
+                            <button id="mp3-prev-btn"><i class="material-icons">skip_previous</i></button>
+                            <button id="mp3-play-pause-btn" class="mp3-play-btn">
+                                <i class="material-icons">play_arrow</i>
+                            </button>
+                            <button id="mp3-next-btn"><i class="material-icons">skip_next</i></button>
+                        </div>
+                        <div class="mp3-progress-container">
+                            <div class="mp3-time-display">
+                                <span id="mp3-current-time">00:00</span>
+                                <span id="mp3-total-time">00:00</span>
+                            </div>
+                            <input type="range" id="mp3-progress" value="0" step="1">
+                        </div>
+                        <div class="mp3-track-info">
+                            <h2 id="mp3-track-title">Şarkı Adı</h2>
+                            <p id="mp3-track-artist">Sanatçı</p>
+                        </div>
+                    </main>
+                    <aside class="mp3-playlist-container">
+                        <h3>Çalma Listesi</h3>
+                        <ul id="mp3-playlist"></ul>
+                    </aside>
+                </div>
+            </div>
+            <audio id="audio-player"></audio>
+        </div>
+    </div>
+    
+    <div id="adultGate" class="modal"><div class="backdrop" data-close></div><div class="box"><h3>🔞 18+ yaş için</h3><p>Bu içeriği görüntülemek için şifreyi girin.</p><div class="inputs"><input type="password" id="pw1" placeholder="Şifre"></div><div class="actions"><button class="btn" data-close>İptal</button><button class="btn" id="btnUnlockAdult" style="background:linear-gradient(135deg,var(--accent1),var(--accent2));border:none;font-weight:600">Kilidi aç</button></div></div></div>
+    <div id="turisAitGate" class="modal"><div class="backdrop" data-close></div><div class="box"><h3>🔧 Turis'e Ait Toegang</h3><p>Devam etmek için lütfen şifrenizi giriniz.</p><div class="inputs"><input type="password" id="pwTurisAit" placeholder="Şifre"></div><div class="actions"><button class="btn" data-close>İptal</button><button class="btn" id="btnUnlockTurisAit" style="background:linear-gradient(135deg,var(--accent1),var(--accent2));border:none;font-weight:600">Aç</button></div></div></div>
+    <div id="adminToolGate" class="modal"><div class="backdrop" data-close></div><div class="box"><h3>🔐 Yönetici Aracı</h3><p>Cihaz eklemek için şifreyi girin.</p><div class="inputs"><input type="password" id="adminToolPw" placeholder="Yönetici Şifresi"></div><div class="actions"><button class="btn" data-close>İptal etmek</button><button class="btn" id="btnUnlockAdminTool" style="background:linear-gradient(135deg,var(--accent1),var(--accent2));border:none;font-weight:600">Kilidi aç</button></div></div></div>
+    <div id="addDeviceModal" class="modal"><div class="backdrop" data-close></div><div class="box"><h3>➕ Cihaz ekle</h3><p>Voer de ID en een herkenbare naam in.</p><div class="inputs"><input type="text" id="newDeviceId" placeholder="Apparaat ID (bv. turis-xxxxxx)"><input type="text" id="newDeviceName" placeholder="Naam (bv. Mehmet's Telefoon)"></div><div class="actions"><button class="btn" data-close>İptal etmek</button><button class="btn" id="btnConfirmAddDevice" style="background:linear-gradient(135deg,var(--accent1),var(--accent2));border:none;font-weight:600">HTML Ekle ve Oluştur</button></div></div></div>
+    <div id="updatedHtmlModal" class="modal"><div class="backdrop" data-close></div><div class="box" style="max-width: 90vw;"><h3>✅ HTML Güncellendit</h3><p>Aşağıdaki kodun tamamını kopyalayın en içeriğinizi değiştirin<code>index.html</code> bestand.</p><textarea id="updatedHtmlContent" readonly></textarea><div class="actions" style="margin-top:12px;"><button class="btn" id="btnSelectAllHtml" style="background:linear-gradient(135deg,var(--accent1),var(--accent2));border:none;font-weight:600">Tümünü Seç</button><button class="btn" data-close>Kapat</button></div></div></div>
+    
+    <script type="application/json" id="approved-devices-data">
+[
+
+
+
+
+  {"id": "turis-cps5d3et79","name": "Admin Device 1"},
+  {"id": "turis-14ultw3fv","name": "One plus +"},
+  {"id": "turis-5q1t80v1j","name": "One plus +"},
+  {"id": "turis-cps5d3et79","name": "Admin Device 1"},
+  {"id": "turis-kkzh0rfqi","name": "eren avci"},
+  {"id": "turis-joceg0g8k","name": "Bayram"},
+  {"id": "turis-xy3765sq0","name": "Tab3 Araba"},
+  {"id": "turis-xzpcxmobr","name": "Onur"},
+  {"id": "turis-xzpccmobr","name": "onur"},
+{"id": "turis-eku2mytel","name": "eski one plus"},
+
+
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+  {"id": "turis-xzpccmobr","name": "Yedek"},
+
+
+ 
+
+
+
+
+
+ {"id": "turis-vawg7hzze","name": "Bilgisayar"}
+]
+    </script>
+    
+    <script>
+    (() => {
+        // ===================================================================
+        // ===================  JSON URL CONFIGURATIE  =====================
+        // PLAK HIER JE GITHUB RAW LINKS VOOR DE JSON-BESTANDEN.
+        // Zorg dat de link eindigt op .json (klik op de 'Raw' knop op GitHub).
+        // ===================================================================
+        const JSON_URLS = {
+            kanalen: "https://raw.githubusercontent.com/Turis-Tv/muzik.json/refs/heads/main/channels.json",
+            muzik:   "https://raw.githubusercontent.com/Turis-Tv/muzik.json/refs/heads/main/albums.json",
+            films:   "https://raw.githubusercontent.com/Turis-Tv/muzik.json/refs/heads/main/films.json"
+        };
+        // ===================================================================
+        // =============  RAAK NIKS MEER AAN ONDER DEZE LIJN  ==============
+        // ===================================================================
+
+        const DEFAULT_ADULT_PASSWORD = "Turis-1";
+        const ADMIN_TOOL_PASSWORD = "Turis-Vault"; 
+        const TURIS_AIT_PASSWORD = "Turis-Vault";
+        const categoryDefinitions = { 
+            "ulusal":{title:"Ulusal",icon:"🏅"}, "haber":{title:"Haber",icon:"📡"}, "spor":{title:"Spor",icon:"⚽"},
+            "mp3":{title:"Mp3",icon:"🎶"}, "muzik":{title:"Muzik",icon:"🎵"}, "belgesel":{title:"Belgesel",icon:"🐘"},
+            "film":{title:"Film",icon:"🎬"}, "dini":{title:"Dini",icon:"🕌"}, "cocuk":{title:"Cocuk",icon:"👶"},
+            "relax":{title:"Relax",icon:"🧘"}, "youtube":{title:"YouTube",icon:"📽️",type:"youtube"}, "adult":{title:"18+",icon:"🔞",adult:true},
+            "turkfilms":{title:"Türk Filmleri",icon:"🍿"}, "diger":{title:"Diğer",icon:"📝"}, "__favorites__":{title:"Favorieten",icon:"⭐",items:[]} 
+        };
+        
+        const mainAppEl = document.getElementById('mainApp');
+        const mainHeaderEl = mainAppEl.querySelector('header');
+        const mainFooterEl = document.getElementById('mainFooter');
+        const catsEl=document.getElementById("cats"),channelGridEl=document.getElementById("channelGrid"),searchEl=document.getElementById("search"),chooser=document.getElementById("chooser"),chooserTitle=document.getElementById("chooserTitle"),streamListEl=document.getElementById("streamList"),videoContainer=document.getElementById("videoContainer");
+        const subCategoryNavEl = document.getElementById("subCategoryNav"), sporVideoSection = document.getElementById("sporVideoSection"), filmVideoSection = document.getElementById("filmVideoSection"), adultVideoSection = document.getElementById("adultVideoSection");
+        let adultUnlocked=false,currentHls=null,youtubePlayer=null,favorites=JSON.parse(localStorage.getItem('iptvFavorites_v3')||'[]'),currentChannel=null,state={currentCat:"ulusal",currentSubCat:null},pendingAdultCategory=null;
+        
+        let allChannels = {};
+        let allMp3Albums = []; let currentMp3Playlist = []; let mp3CurrentTrackIndex = 0; let mp3IsPlaying = false;
+        let mp3AudioPlayer, mp3TrackTitle, mp3TrackArtist, mp3Progress, mp3CurrentTimeEl, mp3TotalTimeEl, mp3PlayPauseBtn, mp3PrevBtn, mp3NextBtn, mp3PlaylistEl, mp3ChooserTitle;
+        let mp3PlayerInitialized = false;
+        const mp3Sheet = document.getElementById('mp3Sheet');
+        const mp3AlbumGridEl = document.getElementById("mp3AlbumGrid");
+        
+        const filmSectionEl = document.getElementById('filmSection');
+        let filmData = { films: [], diziler: [], cizgi: [], youtube: [] };
+        let film_groupedSeries = {}; let film_currentSeriesView = 'titles'; let film_selectedSeriesTitle = null;
+        const film_itemsPerPage = 20; 
+        let film_currentFilmPage = 1, film_currentSeriesPage = 1, film_currentCizgiPage = 1, film_currentYoutubePage = 1;
+        let film_currentItem = null, film_isFullscreen = false, film_controlsTimeout = null;
+        let film_section_initialized = false;
+
+        // --- START LAATST BEKEKEN FUNCTIES ---
+        function getLastViewed() { const item = localStorage.getItem('lastViewedItem'); return item ? JSON.parse(item) : null; }
+        function setLastViewed(item, categoryKey) {
+            if (!item || !item.name) return;
+            localStorage.setItem('lastViewedItem', JSON.stringify({ name: item.name, category: categoryKey }));
+            // Verwijder de oude highlight en pas de nieuwe toe, zodat er maar één is.
+            document.querySelectorAll('.card.is-playing, .movie-card.is-playing').forEach(c => c.classList.remove('is-playing'));
+            const newCard = document.querySelector(`.card[data-channel-name="${CSS.escape(item.name)}"], .movie-card[data-channel-name="${CSS.escape(item.name)}"]`);
+            if (newCard) newCard.classList.add('is-playing');
+        }
+        function scrollToLastViewed() {
+            const lastViewed = getLastViewed();
+            if (!lastViewed || (lastViewed.category !== state.currentCat && lastViewed.category !== 'turkfilms' && state.currentCat !== 'turkfilms')) return;
+            
+            setTimeout(() => {
+                const activeCard = document.querySelector('.is-playing');
+                if (activeCard) {
+                    activeCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 150); // Kleine vertraging om zeker te zijn dat de DOM is bijgewerkt
+        }
+        // --- EINDE LAATST BEKEKEN FUNCTIES ---
+        
+        function getDeviceID(){let id=localStorage.getItem("turisDeviceID");return id||(id="turis-"+Math.random().toString(36).substr(2,9),localStorage.setItem("turisDeviceID",id)),id}
+        function checkDeviceApproval(){
+            const deviceId = getDeviceID();
+            const approvedList = JSON.parse(document.getElementById("approved-devices-data").textContent);
+            const isApproved = approvedList.some(device => device.id === deviceId);
+            if(isApproved){ mainAppEl.classList.remove("hidden"); loadAllDataAndInit(); } else {
+                const approvalOverlay = document.getElementById("approval-overlay");
+                document.getElementById("device-id-display").textContent = deviceId;
+                const copyBtn = document.getElementById("copy-id-btn"), copyBtnText = copyBtn.querySelector(".text"), copyBtnIcon = copyBtn.querySelector(".icon");
+                const deviceIdDisplay = document.getElementById("device-id-display"), whatsappBtn = document.getElementById("whatsapp-id-btn");
+                const whatsappMsg = `Hallo, hier is mijn ID voor Turis TV: ${deviceId}`;
+                whatsappBtn.href = `https://wa.me/32486790423?text=${encodeURIComponent(whatsappMsg)}`;
+                copyBtn.addEventListener("click",()=>{navigator.clipboard.writeText(deviceId).then(()=>{copyBtnText.textContent="Gekopieerd!";copyBtnIcon.textContent="✅";deviceIdDisplay.classList.add("copied");setTimeout(()=>{copyBtnText.textContent="Kopieer ID";copyBtnIcon.textContent="📋";deviceIdDisplay.classList.remove("copied")},2000)})});
+                approvalOverlay.classList.remove("hidden");
+                setTimeout(()=>approvalOverlay.classList.add("visible"),10);
+            }
+        }
+        function loadAllDataAndInit() {
+            const channelPromise = fetch(JSON_URLS.kanalen).then(r => r.ok ? r.json() : Promise.reject('Kanalen niet geladen')).catch(err => {console.error(err); return null;});
+            const albumPromise = fetch(JSON_URLS.muzik).then(r => r.ok ? r.json() : Promise.reject('Albums niet geladen')).catch(err => {console.error(err); return [];});
+            const filmPromise = fetch(JSON_URLS.films).then(r => r.ok ? r.json() : Promise.reject('Filmdata niet geladen')).catch(err => {console.error(err); return { films: [], diziler: [], cizgi: [], youtube: [] };});
+
+            catsEl.innerHTML = '<div class="chip">Data laden...</div>';
+            Promise.all([channelPromise, albumPromise, filmPromise]).then(([channelData, albumData, filmJsonData]) => {
+                if(channelData) {
+                    allChannels = processAndGroupData(channelData);
+                    initApp(allChannels);
+                } else {
+                     catsEl.innerHTML = ''; channelGridEl.innerHTML = `<div style="padding:20px;color:var(--danger-red);font-size:14px; grid-column: 1 / -1;">Kon kanalenlijst niet laden.</div>`;
+                }
+                allMp3Albums = albumData;
+                filmData = filmJsonData;
+            });
+        }
+        function initApp(channels){
+            renderCats(channels); renderContent(channels); updateClock(); setInterval(updateClock,1000);
+            searchEl.oninput=()=>renderContent(channels);
+            document.getElementById("btnAdultLock").onclick=()=>{adultUnlocked=!adultUnlocked;document.getElementById("btnAdultLock").textContent=adultUnlocked?"🔒":"🔓";if(!adultUnlocked&&channels[state.currentCat]?.adult){state.currentCat="ulusal";renderCats(channels)}renderContent(channels)};
+            document.querySelectorAll("[data-close]").forEach(el=>{el.addEventListener("click",()=>el.closest(".modal, .sheet").classList.remove("open"))});
+            chooser.addEventListener("click",e=>{if(e.target.hasAttribute("data-close"))closeChooser()});
+            document.getElementById("btnUnlockAdult").addEventListener("click",()=>{const gate=document.getElementById("adultGate");if(document.getElementById("pw1").value===DEFAULT_ADULT_PASSWORD){adultUnlocked=true;document.getElementById("pw1").value="";document.getElementById("btnAdultLock").textContent="🔒";gate.classList.remove("open");if(pendingAdultCategory){state.currentCat=pendingAdultCategory;state.currentSubCat=null;pendingAdultCategory=null;renderCats(channels)}renderContent(channels)}});
+            document.getElementById("goToFavorites").onclick=()=>{state.currentCat="__favorites__";renderCats(channels);renderContent(channels);document.getElementById("mainDropdownMenu").classList.remove("open")};
+            document.getElementById("clearFavorites").onclick=()=>{if(favorites.length>0&&confirm("Weet je zeker dat je al je favorieten wilt verwijderen?")){favorites=[];localStorage.setItem("iptvFavorites_v3","[]");if(state.currentCat==="__favorites__")state.currentCat="ulusal";renderCats(channels);renderContent(channels)}document.getElementById("mainDropdownMenu").classList.remove("open")};
+            document.getElementById("hamburgerBtn").onclick=e=>{e.stopPropagation();document.getElementById("mainDropdownMenu").classList.toggle("open")};
+            document.getElementById("adminMenuBtn").onclick=e=>{e.stopPropagation();document.getElementById("adminActionsMenu").classList.toggle("open")};
+            document.onclick=()=>{document.getElementById("mainDropdownMenu").classList.remove("open");document.getElementById("adminActionsMenu").classList.remove("open")};
+            document.getElementById('testPageBtn').onclick = () => { document.getElementById('mainDropdownMenu').classList.remove('open'); document.getElementById('turisAitGate').classList.add('open'); document.getElementById('pwTurisAit').focus(); };
+            document.getElementById('btnUnlockTurisAit').onclick = () => { const modal = document.getElementById('turisAitGate'), pw = document.getElementById('pwTurisAit'); if(pw.value.trim() === TURIS_AIT_PASSWORD){pw.value = ''; modal.classList.remove('open'); window.open('https://turis-tv.github.io/private/index.html', '_blank')} else {alert('Fout wachtwoord!');pw.select()}};
+            document.getElementById('btnAddDevice').onclick = () => document.getElementById('adminToolGate').classList.add('open');
+            document.getElementById('btnUnlockAdminTool').onclick = () => { if (document.getElementById('adminToolPw').value === ADMIN_TOOL_PASSWORD) { document.getElementById('adminToolPw').value = ''; document.getElementById('adminToolGate').classList.remove('open'); document.getElementById('addDeviceModal').classList.add('open'); } else { alert('Fout wachtwoord!'); } };
+            document.getElementById('btnConfirmAddDevice').onclick = () => {const id = document.getElementById('newDeviceId').value.trim(), name = document.getElementById('newDeviceName').value.trim();if(!id||!name)return alert('Beide velden zijn verplicht.');const data=JSON.parse(document.getElementById('approved-devices-data').textContent);if(data.some(d=>d.id===id))return alert('Dit ID bestaat al!');data.push({id:id,name:name});document.getElementById('addDeviceModal').classList.remove('open');generateAndShowUpdatedHTML(data)};
+            document.getElementById('btnSelectAllHtml').onclick=()=>document.getElementById('updatedHtmlContent').select();
+
+            // Deze code zorgt ervoor dat na het draaien van het scherm, de pagina
+            // automatisch naar het laatst bekeken (rode) item scrollt.
+            window.addEventListener('orientationchange', () => {
+                // Wacht een kort moment (250ms) tot de browser de layout opnieuw heeft berekend.
+                setTimeout(() => {
+                    scrollToLastViewed();
+                }, 250); 
+            });
+        }
+        function processAndGroupData(channelData) {
+            const cats = JSON.parse(JSON.stringify(categoryDefinitions));
+            for (const key in cats) if (key !== "__favorites__" && key !== "turkfilms") cats[key].items = [];
+            channelData.forEach(ch => {
+                const cat = cats[ch.category];
+                if (cat) { if (ch.type === "link" || cat.type === "youtube") { cat.items.push(ch); return; }
+                    let group = cat.items.find(item => item.name === ch.name && !item.type);
+                    if (!group) { group = { ...ch, streams: [] }; cat.items.push(group); }
+                    const label = `<span class="live-animated">Live</span> ${group.streams.length + 1}`;
+                    group.streams.push({ url: ch.url, label: label });
+                    group.url = group.streams[0].url;
+                }
+            });
+            return cats;
+        }
+
+        function renderContent(channels) {
+            const iptvContent = [channelGridEl, mp3AlbumGridEl, subCategoryNavEl, sporVideoSection, filmVideoSection, adultVideoSection];
+            if (state.currentCat === 'turkfilms') {
+                mainHeaderEl.classList.add('hidden'); mainFooterEl.classList.add('hidden');
+                iptvContent.forEach(el => el.classList.add('hidden'));
+                filmSectionEl.classList.remove('hidden'); document.body.classList.add('film-mode-active');
+                if (!film_section_initialized) initializeFilmSection(); renderFilmSection();
+            } else {
+                filmSectionEl.classList.add('hidden'); document.body.classList.remove('film-mode-active');
+                mainHeaderEl.classList.remove('hidden'); mainFooterEl.classList.remove('hidden');
+                const isMp3 = state.currentCat === 'mp3';
+                mp3AlbumGridEl.classList.toggle('hidden', !isMp3); channelGridEl.classList.toggle('hidden', isMp3);
+                subCategoryNavEl.classList.toggle('hidden', isMp3); document.body.classList.remove('mp3-active-bg');
+                if (isMp3) { if (!mp3PlayerInitialized) initializeMp3Player(); renderMp3Grid(); } else { renderChannels(channels); }
+            }
+            scrollToLastViewed();
+        }
+        function renderCats(channels){
+            catsEl.innerHTML=""; const favCount=favorites.length;
+            for(const[key,cat]of Object.entries(channels)){
+                if((key==="__favorites__" && favCount===0) || !cat.title) continue;
+                if(key !== "__favorites__" && key !== 'turkfilms' && key !== 'mp3' && key!=='diger' && (!cat.items || cat.items.length===0)) continue;
+                const chip=document.createElement("button");chip.className="chip";
+                const label=key==="__favorites__"?`${cat.icon} ${cat.title} (${favCount})`:`${cat.icon||"📺"} ${cat.title}`;chip.innerHTML=label;
+                if(state.currentCat===key)chip.classList.add("active");
+                chip.onclick=()=>{if(cat.adult&&!adultUnlocked){pendingAdultCategory=key;document.getElementById("adultGate").classList.add("open")}else{state.currentCat=key; state.currentSubCat=null; renderCats(channels);renderContent(channels)}};
+                catsEl.appendChild(chip)
+            }
+        }
+        function renderChannels(channels){
+            sporVideoSection.classList.toggle("show",state.currentCat==="spor");filmVideoSection.classList.toggle("show",state.currentCat==="film");adultVideoSection.classList.toggle("show",state.currentCat==="adult"&&adultUnlocked);
+            renderSubCategories(channels);
+            const catData=channels[state.currentCat];
+            const searchTerm=searchEl.value.trim().toLowerCase();let items=state.currentCat==="__favorites__"?favorites.map(f=>({...f,isFavorite:true})):catData?.items||[];
+            if(state.currentSubCat) items=items.filter(i=>i.subCategory===state.currentSubCat);
+            if(searchTerm)items=items.filter(i=>i.name?.toLowerCase().includes(searchTerm));
+            channelGridEl.innerHTML="";channelGridEl.classList.toggle("is-youtube-grid",catData?.type==="youtube");if(items.length===0){channelGridEl.innerHTML=state.currentCat==="__favorites__"?'<div style="text-align: center; grid-column: 1 / -1; padding-top: 50px; color: var(--muted);">⭐<br>Nog geen favorieten.</div>':'<div style="padding:20px;color:var(--muted);font-size:12px; grid-column: 1 / -1;">Niets gevonden.</div>'}else{items.forEach(item=>channelGridEl.appendChild(createCard(item,catData,channels)))}}
+        
+        function initializeMp3Player() { if (mp3PlayerInitialized) return; mp3AudioPlayer = document.getElementById('audio-player'); mp3TrackTitle = document.getElementById('mp3-track-title'); mp3TrackArtist = document.getElementById('mp3-track-artist'); mp3Progress = document.getElementById('mp3-progress'); mp3CurrentTimeEl = document.getElementById('mp3-current-time'); mp3TotalTimeEl = document.getElementById('mp3-total-time'); mp3PlayPauseBtn = document.getElementById('mp3-play-pause-btn'); mp3PrevBtn = document.getElementById('mp3-prev-btn'); mp3NextBtn = document.getElementById('mp3-next-btn'); mp3PlaylistEl = document.getElementById('mp3-playlist'); mp3ChooserTitle = document.getElementById('mp3ChooserTitle'); document.querySelectorAll('[data-close-mp3]').forEach(el => el.addEventListener('click', closeMp3Player)); mp3PlayPauseBtn.addEventListener('click', playPauseMp3Toggle); mp3NextBtn.addEventListener('click', nextMp3Track); mp3PrevBtn.addEventListener('click', prevMp3Track); mp3AudioPlayer.addEventListener('timeupdate', updateMp3Progress); mp3AudioPlayer.addEventListener('ended', nextMp3Track); mp3Progress.addEventListener('input', setMp3Progress); mp3PlayerInitialized = true; }
+        function openMp3Player(album) { setLastViewed(album, 'mp3'); initializeMp3Player(); currentMp3Playlist = album.tracks; mp3ChooserTitle.textContent = album.name; createMp3Playlist(album); loadMp3Track(0); playMp3Track(); mp3Sheet.classList.add('open'); }
+        function closeMp3Player() { if (mp3IsPlaying) pauseMp3Track(); mp3Sheet.classList.remove('open'); }
+        function loadMp3Track(index) { const track = currentMp3Playlist[index]; mp3AudioPlayer.src = track.src.trim(); mp3TrackTitle.textContent = track.title; mp3TrackArtist.textContent = track.artist; updateActiveMp3PlaylistItem(track.id); mp3AudioPlayer.onloadedmetadata = () => { mp3Progress.max = mp3AudioPlayer.duration; mp3TotalTimeEl.textContent = formatMp3Time(mp3AudioPlayer.duration); }; mp3Progress.value = 0; mp3CurrentTimeEl.textContent = "00:00"; }
+        function createMp3Playlist(album) { mp3PlaylistEl.innerHTML = ''; currentMp3Playlist.forEach((track, index) => { const li = document.createElement('li'); li.dataset.id = track.id; li.innerHTML = `<img src="${album.image}" alt="${track.title}" class="mp3-list-thumbnail"><div class="mp3-list-track-info"><div class="mp3-list-track-title">${track.title}</div><div class="mp3-list-track-artist">${track.artist}</div></div>`; li.addEventListener('click', () => { mp3CurrentTrackIndex = index; loadMp3Track(mp3CurrentTrackIndex); playMp3Track(); }); mp3PlaylistEl.appendChild(li); }); }
+        function updateActiveMp3PlaylistItem(id) { document.querySelectorAll('#mp3-playlist li').forEach(li => { li.classList.remove('active'); if (parseInt(li.dataset.id) === id) { li.classList.add('active'); li.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } }); }
+        function playMp3Track() { mp3IsPlaying = true; mp3PlayPauseBtn.innerHTML = '<i class="material-icons">pause</i>'; mp3AudioPlayer.play(); }
+        function pauseMp3Track() { mp3IsPlaying = false; mp3PlayPauseBtn.innerHTML = '<i class="material-icons">play_arrow</i>'; mp3AudioPlayer.pause(); }
+        function playPauseMp3Toggle() { mp3IsPlaying ? pauseMp3Track() : playMp3Track(); }
+        function nextMp3Track() { mp3CurrentTrackIndex = (mp3CurrentTrackIndex + 1) % currentMp3Playlist.length; loadMp3Track(mp3CurrentTrackIndex); playMp3Track(); }
+        function prevMp3Track() { mp3CurrentTrackIndex = (mp3CurrentTrackIndex - 1 + currentMp3Playlist.length) % currentMp3Playlist.length; loadMp3Track(mp3CurrentTrackIndex); playMp3Track(); }
+        function updateMp3Progress() { mp3Progress.value = mp3AudioPlayer.currentTime; mp3CurrentTimeEl.textContent = formatMp3Time(mp3AudioPlayer.currentTime); }
+        function setMp3Progress(e) { mp3AudioPlayer.currentTime = e.target.value; }
+        function formatMp3Time(seconds) { if (isNaN(seconds)) return "00:00"; const m = Math.floor(seconds / 60), s = Math.floor(seconds % 60); return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; }
+        function renderMp3Grid() { const lastViewed = getLastViewed(); if (allMp3Albums.length === 0) { mp3AlbumGridEl.innerHTML = `<div style="padding:20px;color:var(--muted);font-size:12px; grid-column: 1 / -1;">Geen albums gevonden of geladen.</div>`; return; } mp3AlbumGridEl.innerHTML = ''; const searchTerm = searchEl.value.trim().toLowerCase(); const filteredAlbums = searchTerm ? allMp3Albums.filter(a => a.name.toLowerCase().includes(searchTerm)) : allMp3Albums; if (filteredAlbums.length === 0) { mp3AlbumGridEl.innerHTML = `<div style="padding:20px;color:var(--muted);font-size:12px; grid-column: 1 / -1;">Niets gevonden.</div>`; return; } filteredAlbums.forEach(album => { const card = document.createElement("div"); card.className = "card"; card.dataset.channelName = album.name; if (lastViewed && lastViewed.name === album.name && lastViewed.category === 'mp3') { card.classList.add('is-playing'); } card.onclick = () => openMp3Player(album); const thumb = document.createElement("div"); thumb.className = "thumb"; const img = document.createElement("img"); img.alt = album.name; img.src = album.image; thumb.appendChild(img); const info = document.createElement("div"); info.className = "info"; const title = document.createElement("div"); title.className = "title"; title.textContent = album.name; info.appendChild(title); card.appendChild(thumb); card.appendChild(info); mp3AlbumGridEl.appendChild(card); }); }
+        
+        function renderSubCategories(channels) { const cat = channels[state.currentCat]; let subCats; if (!cat || !cat.items || state.currentCat === 'spor' || state.currentCat === '__favorites__') { subCategoryNavEl.classList.add("hidden"); state.currentSubCat = null; return; } if (state.currentCat === 'youtube') { subCats = ['Muzik', 'Ilahi']; } else { subCats = [...new Set(cat.items.map(i => i.subCategory && i.subCategory.trim()).filter(Boolean))]; } if (subCats.length === 0) { subCategoryNavEl.classList.add("hidden"); state.currentSubCat = null; return; } if (state.currentSubCat === null || !subCats.includes(state.currentSubCat)) { switch (state.currentCat) { case 'ulusal': state.currentSubCat = 'TV'; break; case 'youtube': state.currentSubCat = 'Muzik'; break; case 'adult': state.currentSubCat = 'LIVE'; break; default: state.currentSubCat = subCats[0]; break; } if (!subCats.includes(state.currentSubCat)) state.currentSubCat = subCats[0]; } subCategoryNavEl.innerHTML = ""; subCats.forEach(sc => { const chip = document.createElement("button"); chip.className = "chip special-subcat-chip"; chip.textContent = sc; if (state.currentSubCat === sc) chip.classList.add("active"); chip.onclick = () => { state.currentSubCat = sc; renderContent(channels); }; subCategoryNavEl.appendChild(chip); }); subCategoryNavEl.classList.remove("hidden"); }
+        function createCard(item,cat,channels){ const lastViewed = getLastViewed(); const isFav=favorites.some(f=>f.name===item.name); const card=item.type==="link"?document.createElement("a"):document.createElement("div"); card.className="card";card.dataset.channelName=item.name; if (lastViewed && lastViewed.name === item.name && lastViewed.category === state.currentCat) { card.classList.add('is-playing'); } if(item.type==="link"){card.href=item.url;card.target="_blank"}else{card.tabIndex=0;card.onclick=()=>openChooser(item,cat,channels)} if(cat?.type==="youtube")card.classList.add("is-youtube"); if(isFav)card.classList.add("is-favorite"); const isLocked=cat?.adult&&!adultUnlocked; const thumb=document.createElement("div");thumb.className="thumb"; if(isLocked)thumb.classList.add("locked"); const img=document.createElement("img"); img.alt=item.name; const ytId=getYouTubeID(item.url); img.src = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : "https://img.icons8.com/fluency/96/tv.png"; img.onerror=()=>{img.src="https://img.icons8.com/fluency/96/tv.png"}; thumb.appendChild(img);card.appendChild(thumb);card.appendChild(createCardInfo(item)); return card }
+        function createCardInfo(item){const info=document.createElement("div");info.className="info";const title=document.createElement("div");title.className="title";title.textContent=item.name||"Kanaal";info.appendChild(title);return info}
+        function openChooser(item,cat,channels){ setLastViewed(item, state.currentCat); if(cat?.adult&&!adultUnlocked){pendingAdultCategory=cat;document.getElementById("adultGate").classList.add("open");return} currentChannel={...item,categoryKey:state.currentCat}; chooserTitle.textContent=item.name; stopVideo(); const card=document.querySelector(`.card[data-channel-name="${CSS.escape(item.name)}"]`); if(card)card.classList.add("is-playing"); if(cat?.type==="youtube"){ document.querySelector(".player-list").style.display="none"; streamListEl.classList.add("hidden"); videoContainer.innerHTML='<div id="youtube-player"></div><button class="favorite-btn" id="favoriteBtn">⭐</button><button class="close-player-btn" data-close>✕</button>'; const ytId=getYouTubeID(item.url); if(ytId) { createYoutubePlayer(ytId,channels); const favBtn=document.getElementById("favoriteBtn"); favBtn.onclick=() => toggleFavorite(channels); favBtn.classList.toggle("is-favorite",favorites.some(f=>f.name===currentChannel.name)); } } else { document.querySelector(".player-list").style.display="flex"; streamListEl.innerHTML=""; if(item.streams&&item.streams.length>1){ streamListEl.classList.remove("hidden"); item.streams.forEach(stream=>{ const choice=document.createElement("button");choice.className="stream-choice";choice.innerHTML=stream.label; choice.onclick=()=>{streamListEl.querySelectorAll(".stream-choice").forEach(c=>c.classList.remove("active"));choice.classList.add("active");loadStream(stream.url, channels)}; streamListEl.appendChild(choice) }); streamListEl.querySelector(".stream-choice").click() } else { streamListEl.classList.add("hidden"); loadStream(item.url, channels); } } chooser.classList.add("open"); }
+        function closeChooser(){stopVideo();chooser.classList.remove("open")}
+        function stopVideo(){if(currentHls){currentHls.destroy();currentHls=null}if(youtubePlayer){youtubePlayer.destroy();youtubePlayer=null}videoContainer.innerHTML=""}
+        function loadStream(url, channels){ stopVideo(); videoContainer.innerHTML='<video id="hlsVideo" controls autoplay playsinline></video><button class="favorite-btn" id="favoriteBtn">⭐</button><button class="close-player-btn" data-close>✕</button>'; const video=document.getElementById("hlsVideo"); const favBtn=document.getElementById("favoriteBtn"); favBtn.onclick=() => toggleFavorite(channels); favBtn.classList.toggle("is-favorite",favorites.some(f=>f.name===currentChannel.name)); video.addEventListener("error",()=>{const errorHtml='<div class="video-error"><span>Bu kanal Diger.</span><p style="font-size:11px; margin: 8px 0;">Harici bir oynatıcıyla deneyin:</p><div class="suggestion-list"><button class="suggestion-btn" id="suggestVLC">🦊 VLC Player</button><button class="suggestion-btn" id="suggestWuffy">🐺 Wuffy Player</button></div></div><button class="close-player-btn" data-close>✕</button>';videoContainer.innerHTML=errorHtml;document.getElementById("suggestVLC").onclick=()=>document.getElementById("btnVLC").click();document.getElementById("suggestWuffy").onclick=()=>document.getElementById("btnWuffy").click()}); if(url.endsWith(".m3u8")&&Hls.isSupported()){currentHls=new Hls();currentHls.loadSource(url);currentHls.attachMedia(video)}else{video.src=url} video.play().catch(()=>{});updateExternalPlayerLinks(url) }
+        function toggleFavorite(channels){ if(!currentChannel)return; const favIndex=favorites.findIndex(f=>f.name===currentChannel.name); if(favIndex>-1){ favorites.splice(favIndex,1); } else { const favItem = { name: currentChannel.name, url: currentChannel.url, logo: currentChannel.logo, category: currentChannel.categoryKey, subCategory: currentChannel.subCategory, type: channels[currentChannel.categoryKey]?.type === 'youtube' ? 'youtube' : currentChannel.type }; favorites.push(favItem); } localStorage.setItem("iptvFavorites_v3",JSON.stringify(favorites)); document.getElementById("favoriteBtn")?.classList.toggle("is-favorite",favIndex===-1); document.querySelector(`.card[data-channel-name="${CSS.escape(currentChannel.name)}"]`)?.classList.toggle("is-favorite",favIndex===-1); renderCats(channels); if(state.currentCat==="__favorites__")renderContent(channels) }
+        function updateExternalPlayerLinks(url){const build=(pkg,store)=>`intent://${url.substring(url.indexOf("://")+3)}#Intent;package=${pkg};scheme=${url.substring(0,url.indexOf("://"))};type=video/*;S.title=TurisTv;S.browser_fallback_url=${encodeURIComponent(store)};end`;document.getElementById("btnVLC").href=build("org.videolan.vlc","https://play.google.com/store/apps/details?id=org.videolan.vlc");document.getElementById("btnWuffy").href=build("co.wuffy.player","https://drive.google.com/file/d/1BtoFqahQgvpl2l7nj5xIjzvSyRL_RX2d/view?usp=drive_link");document.getElementById("btnKMPlayer").href=build("com.kmplayer","https://play.google.com/store/apps/details?id=com.kmplayer");document.getElementById("btnMX").href=build("com.mxtech.videoplayer.ad","https://play.google.com/store/apps/details?id=com.mxtech.videoplayer.ad");document.getElementById("btnOPlayer").href=build("com.olimsoft.android.oplayer.pro","https://drive.google.com/file/d/1K0GesHSvL3d2M8yigNNx1M6ZurdPOFRM/view?usp=drive_link")}
+        function getYouTubeID(url){if(!url) return null; const regex=/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;const match=url.match(regex);return(match&&match[2].length===11)?match[2]:null}
+        function createYoutubePlayer(id,channels){youtubePlayer=new YT.Player("youtube-player",{height:"100%",width:"100%",videoId:id,playerVars:{autoplay:1,controls:1,playsinline:1},events:{onStateChange:(e)=>onPlayerStateChange(e,channels)}})}
+        function onPlayerStateChange(event,channels){if(event.data==YT.PlayerState.ENDED)playNextYouTubeVideo(channels)}
+        function playNextYouTubeVideo(channels){ const cat=channels[state.currentCat]; if(!cat || !currentChannel) return; let items = (state.currentCat === "__favorites__") ? favorites : cat.items; if (state.currentCat !== "__favorites__" && cat.type !== "youtube") return; if(state.currentSubCat && state.currentCat !== "__favorites__") items=items.filter(i=>i.subCategory===state.currentSubCat); const currentIndex=items.findIndex(i=>i.name===currentChannel.name); if(currentIndex===-1)return; let nextIndex=currentIndex+1; if(nextIndex>=items.length)nextIndex=0; const nextItem=items[nextIndex]; const nextId = getYouTubeID(nextItem.url); if (nextId) { openChooser(nextItem, channels[nextItem.category] || {type: 'youtube'}, channels); } }
+        
+        function initializeFilmSection() {
+            if (film_section_initialized) return;
+            filmSectionEl.innerHTML = `<div class="film-header"><button id="film_backToMainBtn" class="category-btn">« </button><div class="category-nav"><button class="category-btn active" onclick="film_showCategory('filmler')">🎬 FİLMLER</button><button class="category-btn" onclick="film_showCategory('diziler')">📺 DİZİLER</button><button class="category-btn" onclick="film_showCategory('cizgi')">🎨 ÇİZGİ</button><button class="category-btn" onclick="film_showCategory('youtube')">▶️ YOUTUBE</button></div><div class="dropdown" id="filmDropdown"><button class="dropdown-btn">MENÜ <span class="dropdown-arrow">▼</span></button><div class="dropdown-content"><a href="#" class="dropdown-item" onclick="film_showCategory('filmler'); film_closeDropdown(); return false;">🎬 Film</a><a href="#" class="dropdown-item" onclick="film_showCategory('diziler'); film_closeDropdown(); return false;">📺 Dizi</a><a href="#" class="dropdown-item" onclick="film_showCategory('cizgi'); film_closeDropdown(); return false;">🎨 Çizgi</a><a href="#" class="dropdown-item" onclick="film_showCategory('youtube'); film_closeDropdown(); return false;">▶️ YouTube</a><a href="#" class="dropdown-item" onclick="film_filterByGenre('action'); return false;">⚔️ Aksiyon</a><a href="#" class="dropdown-item" onclick="film_filterByGenre('comedy'); return false;">😂 Komedi</a><a href="#" class="dropdown-item" onclick="film_filterByGenre('drama'); return false;">🎭 Drama</a><a href="#" class="dropdown-item" onclick="film_filterByGenre('romance'); return false;">❤️ Romantik</a></div></div></div><div id="film_filmlerSection" class="content-section active"><div class="controls"><input type="text" class="search-box" placeholder="🔍 Film ara..." id="film_searchFilms"></div><div class="section-title">🎬 FİLMLER</div><div class="movies-container"><div class="movies-grid" id="film_filmlerGrid"></div><div class="pagination" id="film_filmlerPagination"></div></div></div><div id="film_dizilerSection" class="content-section"><div class="controls"><button id="film_backToSeriesBtn" class="category-btn" onclick="film_showSeriesTitles()" style="display: none; background-color: #555; border-color: #777;">« GERİ DÖN</button><input type="text" class="search-box" placeholder="🔍 Dizi veya bölüm ara..." id="film_searchSeries"></div><div class="section-title" id="film_seriesSectionTitle">📺 DİZİLER</div><div class="movies-container"><div class="movies-grid" id="film_dizilerGrid"></div><div class="pagination" id="film_dizilerPagination"></div></div></div><div id="film_cizgiSection" class="content-section"><div class="controls"><input type="text" class="search-box" placeholder="🔍 Çizgi film ara..." id="film_searchCizgi"></div><div class="section-title">🎨 ÇİZGİ FİLMLER</div><div class="movies-container"><div class="movies-grid" id="film_cizgiGrid"></div><div class="pagination" id="film_cizgiPagination"></div></div></div><div id="film_youtubeSection" class="content-section"><div class="controls"><input type="text" class="search-box" placeholder="🔍 YouTube'da video ara..." id="film_searchYoutube"></div><div class="section-title">▶️ YOUTUBE</div><div class="movies-container"><div class="movies-grid" id="film_youtubeGrid"></div><div class="pagination" id="film_youtubePagination"></div></div></div><div class="film-modal" id="film_movieModal"><div class="modal-content"><button class="close-modal" onclick="film_closeModal()">×</button><div class="modal-header"><h2 class="modal-title" id="film_modalTitle"></h2></div><button class="play-button" onclick="film_playVideo()">▶ İÇERİĞİ OYNAT</button><div id="film_modalInfo" style="font-size: 13px; line-height: 1.6; margin-top: 20px;"></div></div></div><div class="film-video-modal" id="film_videoModal"><div class="video-container" id="film_videoContainer"><div class="video-controls"><button class="fullscreen-btn" onclick="film_toggleFullscreen()">⛶</button><button class="video-close-btn" onclick="film_closeVideo()">×</button></div><video id="film_videoPlayer" class="video-player" controls autoplay style="display: none;"><source src="" type="video/mp4"></video><iframe id="film_videoIframe" class="video-iframe" style="display: none;" allowfullscreen allow="fullscreen; autoplay"></iframe><div class="video-title" id="film_videoTitle"></div></div></div>`;
+            filmSectionEl.querySelector('#film_backToMainBtn').addEventListener('click', () => { state.currentCat = 'ulusal'; state.currentSubCat = null; renderCats(allChannels); renderContent(allChannels); });
+            filmSectionEl.querySelector('#filmDropdown .dropdown-btn').addEventListener('click', () => film_toggleDropdown());
+            filmSectionEl.addEventListener('click', (e) => { if (e.target && !e.target.closest('#filmDropdown')) film_closeDropdown(); });
+            filmSectionEl.querySelector('#film_movieModal').addEventListener('click', (e) => { if (e.target.id === 'film_movieModal') film_closeModal(); });
+            filmSectionEl.querySelector('#film_videoModal').addEventListener('click', (e) => { if (!e.target.closest('.video-controls')) { filmSectionEl.querySelector('.video-controls').classList.remove('controls-hidden'); film_startControlsTimer(); } });
+            document.addEventListener('fullscreenchange', () => { film_isFullscreen = !!document.fullscreenElement; filmSectionEl.querySelector('#film_videoModal').classList.toggle('fullscreen', film_isFullscreen); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { film_closeModal(); film_closeVideo(); } });
+            ['film_searchFilms', 'film_searchSeries', 'film_searchCizgi', 'film_searchYoutube'].forEach(id => {
+                const type = id.replace('film_search', '').toLowerCase().replace('s','');
+                filmSectionEl.querySelector(`#${id}`).addEventListener('input', () => {
+                    if(type === 'film') film_currentFilmPage = 1; else if(type === 'series') film_currentSeriesPage = 1; else if(type === 'cizgi') film_currentCizgiPage = 1; else if(type === 'youtube') film_currentYoutubePage = 1;
+                    film_displayContent(type === 'serie' ? 'series' : type);
+                });
+            });
+            film_section_initialized = true;
+        }
+        function renderFilmSection() { if (!film_section_initialized) initializeFilmSection(); film_groupSeries(); film_showCategory('filmler'); }
+        window.film_toggleDropdown = function() { filmSectionEl.querySelector('#filmDropdown').classList.toggle('active'); }
+        window.film_closeDropdown = function() { filmSectionEl.querySelector('#filmDropdown').classList.remove('active'); }
+        function film_groupSeries() { film_groupedSeries = {}; (filmData.diziler || []).forEach(episode => { if (!film_groupedSeries[episode.title]) { film_groupedSeries[episode.title] = { title: episode.title, poster: episode.poster, year: episode.year, genre: episode.genre, type: 'series_group', episodes: [] }; } film_groupedSeries[episode.title].episodes.push(episode); }); }
+        window.film_showEpisodesForSeries = function(title) { film_currentSeriesView = 'episodes'; film_selectedSeriesTitle = title; film_currentSeriesPage = 1; filmSectionEl.querySelector('#film_searchSeries').value = ''; film_displayContent('series'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        window.film_showSeriesTitles = function() { film_currentSeriesView = 'titles'; film_selectedSeriesTitle = null; film_currentSeriesPage = 1; filmSectionEl.querySelector('#film_searchSeries').value = ''; film_displayContent('series'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        window.film_showCategory = function(category) { 
+            filmSectionEl.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active')); 
+            filmSectionEl.querySelectorAll('.content-section').forEach(s => s.classList.remove('active')); 
+            const activate = (cat) => { filmSectionEl.querySelector(`.category-btn[onclick*="${cat}"]`).classList.add('active'); filmSectionEl.querySelector(`#film_${cat}Section`).classList.add('active'); };
+            if (category === 'filmler') { film_currentFilmPage = 1; activate(category); film_displayContent('film'); } 
+            else if (category === 'diziler') { film_showSeriesTitles(); activate(category); } 
+            else if (category === 'cizgi') { film_currentCizgiPage = 1; activate(category); film_displayContent('cizgi'); } 
+            else if (category === 'youtube') { film_currentYoutubePage = 1; activate(category); film_displayContent('youtube'); }
+            film_closeDropdown(); 
+        }
+        window.film_filterByGenre = function(genre) { 
+            const activeSectionId = filmSectionEl.querySelector('.content-section.active').id;
+            let type = activeSectionId.replace('film_', '').replace('Section', ''); if (type==='filmler') type = 'film'; if(type === 'diziler') type = 'series';
+            if(type === 'series') film_showSeriesTitles(); film_displayContent(type, genre); film_closeDropdown();
+        }
+        function film_displayContent(type, genreFilter = null) {
+            const lastViewed = getLastViewed();
+            let grid, paginationId, currentPage, pagedItems = [], totalItemsCount = 0, sourceData, searchTerm;
+            switch(type) {
+                case 'film': grid = filmSectionEl.querySelector('#film_filmlerGrid'); paginationId = 'film_filmlerPagination'; currentPage = film_currentFilmPage; sourceData = filmData.films || []; searchTerm = filmSectionEl.querySelector('#film_searchFilms').value.toLowerCase(); break;
+                case 'series': grid = filmSectionEl.querySelector('#film_dizilerGrid'); paginationId = 'film_dizilerPagination'; currentPage = film_currentSeriesPage; searchTerm = filmSectionEl.querySelector('#film_searchSeries').value.toLowerCase(); break;
+                case 'cizgi': grid = filmSectionEl.querySelector('#film_cizgiGrid'); paginationId = 'film_cizgiPagination'; currentPage = film_currentCizgiPage; sourceData = filmData.cizgi || []; searchTerm = filmSectionEl.querySelector('#film_searchCizgi').value.toLowerCase(); break;
+                case 'youtube': grid = filmSectionEl.querySelector('#film_youtubeGrid'); paginationId = 'film_youtubePagination'; currentPage = film_currentYoutubePage; sourceData = filmData.youtube || []; searchTerm = filmSectionEl.querySelector('#film_searchYoutube').value.toLowerCase(); break;
+            }
+            grid.innerHTML = ''; let itemsToDisplay = [];
+            if (type === 'series') {
+                filmSectionEl.querySelector('#film_backToSeriesBtn').style.display = film_currentSeriesView === 'episodes' ? 'inline-block' : 'none';
+                filmSectionEl.querySelector('#film_seriesSectionTitle').textContent = film_currentSeriesView === 'titles' ? '📺 DİZİLER' : `📺 ${film_selectedSeriesTitle}`;
+                if (film_currentSeriesView === 'titles') {
+                    let seriesGroups = Object.values(film_groupedSeries);
+                    if (genreFilter) seriesGroups = seriesGroups.filter(g => genreFilter === 'all' || g.genre === genreFilter);
+                    itemsToDisplay = seriesGroups.filter(g => g.title.toLowerCase().includes(searchTerm));
+                } else { itemsToDisplay = (film_groupedSeries[film_selectedSeriesTitle]?.episodes || []).filter(ep => ep.episodes.toLowerCase().includes(searchTerm)); }
+            } else {
+                let filteredData = sourceData;
+                if (genreFilter) filteredData = sourceData.filter(item => genreFilter === 'all' || item.genre === genreFilter);
+                itemsToDisplay = filteredData.filter(item => item.title.toLowerCase().includes(searchTerm));
+            }
+            totalItemsCount = itemsToDisplay.length;
+            pagedItems = itemsToDisplay.slice((currentPage - 1) * film_itemsPerPage, currentPage * film_itemsPerPage);
+            if (pagedItems.length === 0) { grid.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; margin-top: 50px;">İçerik bulunamadı.</p>'; } 
+            else { pagedItems.forEach(item => grid.appendChild(film_createCard(item))); }
+            film_renderPagination(totalItemsCount, paginationId, type, currentPage); 
+        }
+        function film_createCard(item) {
+            const lastViewed = getLastViewed();
+            const card = document.createElement('div'); card.className = 'movie-card'; card.dataset.channelName = item.title;
+            if (lastViewed && lastViewed.name === item.title && lastViewed.category === 'turkfilms') { card.classList.add('is-playing'); }
+            let badge = '', cardInfo = '';
+            if (item.type === 'series_group') { card.onclick = () => film_showEpisodesForSeries(item.title); badge = `<span class="episode-count-badge">${item.episodes.length} BÖLÜM</span>`; cardInfo = `<div class="movie-info"><div class="movie-title">${item.title}</div><div class="movie-year">${item.year}</div></div>`; } 
+            else { card.onclick = () => film_openModal(item); if (item.type === 'series') badge = '<span class="series-badge">DİZİ</span>'; if (item.type === 'cizgi') badge = '<span class="series-badge" style="background: linear-gradient(135deg, #ff9800, #f57c00);">ÇİZGİ</span>'; if (item.type === 'youtube') badge = '<span class="youtube-badge">YOUTUBE</span>'; cardInfo = `<div class="movie-info"><div class="movie-title">${item.title}</div><div class="movie-year">${item.year}</div>${item.episodes ? `<div style="color: #FFD700; font-size: 0.65em; margin-top: 2px; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">${item.episodes}</div>` : ''}</div>`; }
+            card.innerHTML = `<img src="${item.poster}" alt="${item.title}" class="movie-poster" onerror="this.src='https://via.placeholder.com/200x300/E30A17/FFFFFF?text=${encodeURIComponent(item.title)}'">${badge}<div class="play-overlay"><div class="play-icon"></div></div>${cardInfo}`;
+            return card;
+        }
+        function film_renderPagination(totalItems, paginationId, type, currentPage) { const container = filmSectionEl.querySelector(`#${paginationId}`); container.innerHTML = ''; const totalPages = Math.ceil(totalItems / film_itemsPerPage); if (totalPages <= 1) return; const createButton = (text, page, isDisabled = false, isActive = false) => { const btn = document.createElement('button'); btn.innerHTML = text; btn.disabled = isDisabled; if (isActive) btn.classList.add('active'); btn.onclick = () => film_changePage(type, page); return btn; }; container.appendChild(createButton('«', currentPage - 1, currentPage === 1)); for (let i = 1; i <= totalPages; i++) { if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) { container.appendChild(createButton(i, i, false, i === currentPage)); } else if (i === currentPage - 2 || i === currentPage + 2) { const ellipsis = document.createElement('span'); ellipsis.textContent = '...'; ellipsis.style.cssText = 'padding: 0 5px; align-self: center;'; container.appendChild(ellipsis); } } container.appendChild(createButton('»', currentPage + 1, currentPage === totalPages)); }
+        function film_changePage(type, page) { if (type === 'film') film_currentFilmPage = page; else if (type === 'series') film_currentSeriesPage = page; else if (type === 'cizgi') film_currentCizgiPage = page; else if (type === 'youtube') film_currentYoutubePage = page; film_displayContent(type); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        window.film_openModal = function(item) { setLastViewed(item, 'turkfilms'); film_currentItem = item; filmSectionEl.querySelector('#film_modalTitle').textContent = item.title + (item.episodes ? ` - ${item.episodes}` : ''); let typeName = item.type.charAt(0).toUpperCase() + item.type.slice(1); if(item.type === 'cizgi') typeName = 'Çizgi Film'; if(item.type === 'film') typeName = 'Film'; if(item.type === 'series') typeName = 'Dizi'; filmSectionEl.querySelector('#film_modalInfo').innerHTML = `<p><strong>Tür:</strong> ${typeName}</p><p><strong>Yıl:</strong> ${item.year}</p><p><strong>Kategori:</strong> ${item.genre}</p>${item.episodes ? `<p><strong>Bölüm:</strong> ${item.episodes}</p>` : ''}<p><strong>Açıklama:</strong> ${item.description}</p>`; filmSectionEl.querySelector('#film_movieModal').classList.add('active'); document.body.style.overflow = 'hidden'; }
+        window.film_closeModal = function() { filmSectionEl.querySelector('#film_movieModal').classList.remove('active'); document.body.style.overflow = 'auto'; }
+        function film_startControlsTimer() { if (film_controlsTimeout) clearTimeout(film_controlsTimeout); film_controlsTimeout = setTimeout(() => { filmSectionEl.querySelector('.video-controls').classList.add('controls-hidden'); }, 5000); }
+        window.film_playVideo = function() { 
+            if (!film_currentItem || !film_currentItem.videoUrl) { alert('Video linki eksik!'); return; } 
+            const videoPlayer = filmSectionEl.querySelector('#film_videoPlayer'), videoIframe = filmSectionEl.querySelector('#film_videoIframe'); 
+            filmSectionEl.querySelector('#film_videoTitle').textContent = film_currentItem.title + (film_currentItem.episodes ? ` - ${film_currentItem.episodes}` : ''); 
+            filmSectionEl.querySelector('.video-controls').classList.remove('controls-hidden'); 
+            if (film_currentItem.videoUrl.includes('youtube.com/embed') || film_currentItem.videoUrl.includes('/player/') || film_currentItem.videoUrl.includes('jfvid.com') || film_currentItem.videoUrl.includes('jetv.xyz')) {
+                videoPlayer.style.display = 'none'; videoIframe.style.display = 'block'; videoIframe.src = film_currentItem.videoUrl; 
+            } else {
+                videoPlayer.style.display = 'block'; videoIframe.style.display = 'none'; videoPlayer.src = film_currentItem.videoUrl; 
+                videoPlayer.play().catch(e => console.warn("Autoplay engellendi:", e)); 
+            } 
+            filmSectionEl.querySelector('#film_videoModal').classList.add('active'); film_closeModal(); film_startControlsTimer(); 
+        }
+        window.film_toggleFullscreen = function() { const videoModal = filmSectionEl.querySelector('#film_videoModal'); if (!document.fullscreenElement) videoModal.requestFullscreen().catch(err => alert(`Tam ekran hatası: ${err.message}`)); else document.exitFullscreen(); }
+        window.film_closeVideo = function() { if (document.fullscreenElement) document.exitFullscreen(); filmSectionEl.querySelector('#film_videoModal').classList.remove('active', 'fullscreen'); if (film_controlsTimeout) clearTimeout(film_controlsTimeout); filmSectionEl.querySelector('.video-controls').classList.remove('controls-hidden'); const videoPlayer = filmSectionEl.querySelector('#film_videoPlayer'); const videoIframe = filmSectionEl.querySelector('#film_videoIframe'); videoPlayer.pause(); videoPlayer.src = ''; videoIframe.src = ''; }
+
+        function updateClock(){const d=new Date(),t=n=>String(n).padStart(2,"0");document.getElementById("digitalClock").textContent=`${t(d.getHours())}:${t(d.getMinutes())}:${t(d.getSeconds())}`}
+        function generateAndShowUpdatedHTML(data){const doc=document.implementation.createHTMLDocument("");doc.documentElement.innerHTML=document.documentElement.outerHTML;const scriptTag=doc.getElementById("approved-devices-data");scriptTag.textContent="\n"+JSON.stringify(data,null,2)+"\n    ";const html="<!doctype html>\n"+doc.documentElement.outerHTML;document.getElementById("updatedHtmlContent").value=html;document.getElementById("updatedHtmlModal").classList.add("open")}
+
+        checkDeviceApproval();
+
+    })();
+    </script>
+</body>
+</html>
